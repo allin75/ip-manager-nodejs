@@ -6,12 +6,13 @@ const monitorEvents = new EventEmitter();
 let store = null;
 let monitorInterval = null;
 let currentFrequency = 5000;
+let currentTargets = ['8.8.8.8'];
 
 const init = (storeInstance) => {
     store = storeInstance;
 };
 
-// Check latency
+// Check latency for a single target
 const checkLatency = (target = '8.8.8.8') => {
     return new Promise((resolve) => {
         exec(`ping -n 1 -w 1000 ${target}`, (err, stdout) => {
@@ -30,16 +31,27 @@ const checkLatency = (target = '8.8.8.8') => {
     });
 };
 
-const startMonitoring = (target = '8.8.8.8') => {
+// Start monitoring multiple targets
+const startMonitoring = (targets) => {
+    if (targets && targets.length > 0) {
+        currentTargets = targets;
+    }
+
     if (monitorInterval) clearInterval(monitorInterval);
 
     monitorInterval = setInterval(async () => {
-        const result = await checkLatency(target);
-        monitorEvents.emit('latency-update', result);
+        const results = {};
+        await Promise.all(currentTargets.map(async (ip) => {
+            results[ip] = await checkLatency(ip);
+        }));
+        monitorEvents.emit('latency-update', results);
 
-        // Log if high latency or failure
-        if (!result.success || (result.latency && result.latency > 200)) {
-            logIssue(result);
+        // Log issues for any target
+        for (const ip of Object.keys(results)) {
+            const result = results[ip];
+            if (!result.success || (result.latency && result.latency > 200)) {
+                logIssue({ ip, ...result });
+            }
         }
     }, currentFrequency);
 };

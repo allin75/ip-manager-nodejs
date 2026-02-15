@@ -1,7 +1,8 @@
 {
   "name": "ip-manager-nodejs",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "",
+  "repository": "github:allin75/ip-manager-nodejs",
   "main": "src/main/main.js",
   "scripts": {
     "start": "concurrently \"npm run dev:react\" \"npm run dev:electron\"",
@@ -35,6 +36,9 @@
   "build": {
     "appId": "com.ipmanager.app",
     "productName": "IP Manager",
+    "publish": [
+      "github"
+    ],
     "win": {
       "target": "nsis",
       "requestedExecutionLevel": "requireAdministrator"

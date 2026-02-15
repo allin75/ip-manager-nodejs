@@ -12,10 +12,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getHistory: () => ipcRenderer.invoke('get-history'),
 
     // Monitoring
-    startMonitoring: (target) => ipcRenderer.invoke('start-monitoring', target),
+    startMonitoring: (targets) => ipcRenderer.invoke('start-monitoring', targets),
     stopMonitoring: () => ipcRenderer.invoke('stop-monitoring'),
     onLatencyUpdate: (callback) => ipcRenderer.on('latency-update', (_event, value) => callback(value)),
     removeLatencyListener: () => ipcRenderer.removeAllListeners('latency-update'),
+    getMonitorTargets: () => ipcRenderer.invoke('get-monitor-targets'),
+    saveMonitorTargets: (targets) => ipcRenderer.invoke('save-monitor-targets', targets),
 
     // Settings
     saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),

@@ -13,12 +13,12 @@ const TABS = [
 
 function App() {
     const [activeTab, setActiveTab] = useState('dashboard');
-    const [latency, setLatency] = useState(null);
+    const [multiLatency, setMultiLatency] = useState({});
 
     useEffect(() => {
         if (window.electronAPI) {
             window.electronAPI.onLatencyUpdate((data) => {
-                setLatency(data);
+                setMultiLatency(data);
             });
             return () => {
                 window.electronAPI.removeLatencyListener();
@@ -26,13 +26,18 @@ function App() {
         }
     }, []);
 
+    // Compute summary for title bar
+    const ips = Object.keys(multiLatency);
+    const onlineCount = ips.filter(ip => multiLatency[ip]?.success).length;
+    const totalCount = ips.length;
+
     const renderTab = () => {
         switch (activeTab) {
-            case 'dashboard': return <Dashboard latency={latency} />;
+            case 'dashboard': return <Dashboard multiLatency={multiLatency} />;
             case 'change-ip': return <ChangeIP />;
             case 'history': return <History />;
             case 'settings': return <Settings />;
-            default: return <Dashboard latency={latency} />;
+            default: return <Dashboard multiLatency={multiLatency} />;
         }
     };
 
@@ -45,12 +50,9 @@ function App() {
                     <span className="text-lg font-bold text-blue-400">🌐 IP Manager</span>
                 </div>
                 <div className="flex items-center gap-2" style={{ WebkitAppRegion: 'no-drag' }}>
-                    {latency && (
-                        <span className={`text-sm px-2 py-1 rounded ${latency.success
-                                ? latency.latency < 50 ? 'bg-green-600' : latency.latency < 150 ? 'bg-yellow-600' : 'bg-red-600'
-                                : 'bg-red-700'
-                            }`}>
-                            {latency.success ? `${latency.latency}ms` : '离线'}
+                    {totalCount > 0 && (
+                        <span className={`text-sm px-2 py-1 rounded ${onlineCount === totalCount ? 'bg-green-600' : onlineCount > 0 ? 'bg-yellow-600' : 'bg-red-700'}`}>
+                            {onlineCount}/{totalCount} 在线
                         </span>
                     )}
                     <button onClick={() => window.electronAPI?.minimize()}
@@ -69,8 +71,8 @@ function App() {
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
                             className={`text-left px-3 py-2 rounded-lg transition-all text-sm font-medium ${activeTab === tab.id
-                                    ? 'bg-blue-600 text-white shadow-lg'
-                                    : 'text-gray-400 hover:bg-gray-700 hover:text-white'
+                                ? 'bg-blue-600 text-white shadow-lg'
+                                : 'text-gray-400 hover:bg-gray-700 hover:text-white'
                                 }`}
                         >
                             {tab.label}
@@ -79,7 +81,7 @@ function App() {
                 </div>
 
                 {/* Content */}
-                <div className="flex-1 overflow-y-auto p-6">
+                <div className={`flex-1 p-6 ${activeTab === 'settings' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'}`}>
                     {renderTab()}
                 </div>
             </div>

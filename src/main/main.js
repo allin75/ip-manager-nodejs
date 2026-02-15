@@ -42,8 +42,9 @@ app.whenReady().then(() => {
 
     createWindow();
 
-    // Start monitoring by default
-    monitor.startMonitoring();
+    // Start monitoring with saved targets
+    const savedTargets = store.get('monitorTargets', ['8.8.8.8']);
+    monitor.startMonitoring(savedTargets);
 
     // Idle detection
     setInterval(() => {
@@ -101,8 +102,19 @@ ipcMain.handle('get-history', async () => {
     return store.get('ipHistory', []);
 });
 
-ipcMain.handle('start-monitoring', async (event, target) => {
-    monitor.startMonitoring(target);
+ipcMain.handle('start-monitoring', async (event, targets) => {
+    monitor.startMonitoring(targets);
+    return true;
+});
+
+ipcMain.handle('get-monitor-targets', async () => {
+    return store.get('monitorTargets', ['8.8.8.8']);
+});
+
+ipcMain.handle('save-monitor-targets', async (event, targets) => {
+    store.set('monitorTargets', targets);
+    // Restart monitoring with updated targets
+    monitor.startMonitoring(targets);
     return true;
 });
 
